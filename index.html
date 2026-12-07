@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10152d">
+<title>QUIZ WORLD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10152d;color:white;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#171f3d;text-align:center}
+.logo{font-size:29px;font-weight:900;color:#8e8bff}
+header p{color:#b9c1df}
+.container{max-width:650px;margin:auto;padding:20px}
+h1{font-size:28px}
+.subtitle{color:#b9c1df;line-height:1.6}
+.stats{display:flex;gap:12px;margin:22px 0}
+.stat{flex:1;background:#202a4d;padding:15px;border-radius:14px;text-align:center}
+.stat strong{display:block;font-size:24px;color:#a9a4ff}
+.stat small{color:#bdc5e3}
+.card{background:#202a4d;padding:20px;border-radius:18px;margin:15px 0}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;cursor:pointer;font-size:16px;font-weight:bold;border-radius:12px;padding:15px}
+.category{background:#303d68;color:white;text-align:left;min-height:85px}
+.category:hover{background:#514b9e}
+.category span{display:block;font-size:25px;margin-bottom:8px}
+.primary{background:#8175ff;color:white;width:100%;margin-top:15px}
+.secondary{background:#303d68;color:white}
+.question{font-size:21px;line-height:1.5;margin:22px 0}
+.option{display:block;width:100%;margin:10px 0;text-align:left;background:#303d68;color:white;border:2px solid transparent}
+.option.selected{border-color:#a9a4ff;background:#46427c}
+.option.correct{background:#176c50}
+.option.wrong{background:#873e50}
+.topline{display:flex;justify-content:space-between;color:#c4c9e4}
+.progress{height:8px;background:#35405e;border-radius:20px;margin:15px 0;overflow:hidden}
+.bar{height:100%;background:#8e85ff;width:0}
+.hidden{display:none}
+footer{text-align:center;color:#929cbd;padding:25px;font-size:13px}
+.lang{float:right;background:#303d68;color:white;padding:9px}
+@media(max-width:400px){.stats{gap:7px}.stat{padding:10px}.categories{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+<button class="lang" onclick="toggleLang()">FR / EN</button>
+<div class="logo">🌍 QUIZ WORLD</div>
+<p id="tagline">Challenge your brain. Discover the world!</p>
+</header>
+
+<main class="container">
+<section id="home">
+<h1 id="welcome">Welcome to Quiz World!</h1>
+<p class="subtitle" id="intro">Test your knowledge, explore different subjects and become a quiz champion.</p>
+
+<div class="stats">
+<div class="stat"><strong id="total">0</strong><small id="pointsLabel">Total points</small></div>
+<div class="stat"><strong id="played">0</strong><small id="playedLabel">Quizzes played</small></div>
+<div class="stat"><strong>🌟</strong><small id="level">Beginner</small></div>
+</div>
+
+<div class="card">
+<h2 id="choose">Choose your category</h2>
+<div class="categories">
+<button class="category" onclick="startQuiz('general')"><span>🧠</span><span id="c1">General Knowledge</span></button>
+<button class="category" onclick="startQuiz('geography')"><span>🌍</span><span id="c2">Geography</span></button>
+<button class="category" onclick="startQuiz('science')"><span>🔬</span><span id="c3">Science</span></button>
+<button class="category" onclick="startQuiz('football')"><span>⚽</span><span id="c4">Football</span></button>
+<button class="category" onclick="startQuiz('history')"><span>🏛️</span><span id="c5">History</span></button>
+<button class="category" onclick="startQuiz('technology')"><span>💻</span><span id="c6">Technology</span></button>
+</div>
+</div>
+</section>
+
+<section id="game" class="hidden">
+<div class="topline">
+<span id="categoryName">Quiz</span>
+<span id="counter">1/5</span>
+</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="card">
+<div id="question" class="question"></div>
+<div id="options"></div>
+<div id="feedback"></div>
+<button class="primary" id="next" onclick="nextQuestion()">Next question →</button>
+</div>
+<button class="secondary" onclick="goHome()" id="quit">Back to home</button>
+</section>
+
+<section id="result" class="hidden">
+<div class="card" style="text-align:center">
+<div style="font-size:55px">🏆</div>
+<h1 id="finished">Quiz completed!</h1>
+<h2 id="finalScore">0 / 5</h2>
+<p id="resultText">Great effort!</p>
+<button class="primary" onclick="goHome()" id="again">Play again</button>
+</div>
+</section>
+</main>
+<footer>QUIZ WORLD © 2026 · Learn something new every day 🌍</footer>
+
+<script>
+let french=false;
+let questions=[];
+let index=0;
+let score=0;
+let answered=false;
+let total=Number(localStorage.getItem('qw_total')||0);
+let played=Number(localStorage.getItem('qw_played')||0);
+
+const data={
+general:[
+["What is the largest ocean?","Quel est le plus grand océan ?",["Atlantic","Pacific","Indian","Arctic"],["Atlantique","Pacifique","Indien","Arctique"],1],
+["How many days are in a leap year?","Combien de jours compte une année bissextile ?",["364","365","366","367"],["364","365","366","367"],2],
+["Which animal is known as the king of the jungle?","Quel animal est appelé le roi de la jungle ?",["Tiger","Lion","Elephant","Leopard"],["Tigre","Lion","Éléphant","Léopard"],1],
+["How many colors are in a rainbow?","Combien de couleurs compte un arc-en-ciel ?",["5","6","7","8"],["5","6","7","8"],2],
+["Which instrument has black and white keys?","Quel instrument possède des touches noires et blanches ?",["Guitar","Piano","Drum","Violin"],["Guitare","Piano","Tambour","Violon"],1]
+],
+geography:[
+["What is the capital of Japan?","Quelle est la capitale du Japon ?",["Seoul","Beijing","Tokyo","Bangkok"],["Séoul","Pékin","Tokyo","Bangkok"],2],
+["Which continent is Cameroon in?","Sur quel continent se trouve le Cameroun ?",["Asia","Africa","Europe","America"],["Asie","Afrique","Europe","Amérique"],1],
+["Which is the largest continent?","Quel est le plus grand continent ?",["Africa","Europe","Asia","Oceania"],["Afrique","Europe","Asie","Océanie"],2],
+["What is the capital of France?","Quelle est la capitale de la France ?",["Rome","Paris","Madrid","Berlin"],["Rome","Paris","Madrid","Berlin"],1],
+["Which ocean is between Africa and Australia?","Quel océan se trouve entre l'Afrique et l'Australie ?",["Atlantic","Pacific","Indian","Arctic"],["Atlantique","Pacifique","Indien","Arctique"],2]
+],
+science:[
+["Which planet is known as the Red Planet?","Quelle planète est appelée la planète rouge ?",["Venus","Mars","Jupiter","Saturn"],["Vénus","Mars","Jupiter","Saturne"],1],
+["What gas do plants absorb?","Quel gaz les plantes absorbent-elles ?",["Oxygen","Carbon dioxide","Hydrogen","Nitrogen"],["Oxygène","Dioxyde de carbone","Hydrogène","Azote"],1],
+["What is H2O commonly called?","Comment appelle-t-on H2O ?",["Salt","Water","Oxygen","Sugar"],["Sel","Eau","Oxygène","Sucre"],1],
+["Which organ pumps blood?","Quel organe pompe le sang ?",["Lungs","Brain","Heart","Kidney"],["Poumons","Cerveau","Cœur","Rein"],2],
+["How many legs does a spider have?","Combien de pattes possède une araignée ?",["6","8","10","12"],["6","8","10","12"],1]
+],
+football:[
+["How many players does a football team have on the pitch?","Combien de joueurs une équipe de football compte-t-elle sur le terrain ?",["9","10","11","12"],["9","10","11","12"],2],
+["Which country won the 2022 FIFA World Cup?","Quel pays a remporté la Coupe du monde 2022 ?",["France","Brazil","Argentina","Germany"],["France","Brésil","Argentine","Allemagne"],2],
+["What is the duration of a standard football match?","Quelle est la durée normale d'un match de football ?",["60 minutes","80 minutes","90 minutes","100 minutes"],["60 minutes","80 minutes","90 minutes","100 minutes"],2],
+["Which player is known as CR7?","Quel joueur est connu sous le nom CR7 ?",["Messi","Cristiano Ronaldo","Neymar","Mbappé"],["Messi","Cristiano Ronaldo","Neymar","Mbappé"],1],
+["What color card means a player is sent off?","Quelle carte signifie qu'un joueur est expulsé ?",["Yellow","Green","Red","Blue"],["Jaune","Verte","Rouge","Bleue"],2]
+],
+history:[
+["Who was the first president of the United States?","Qui fut le premier président des États-Unis ?",["Lincoln","Washington","Jefferson","Kennedy"],["Lincoln","Washington","Jefferson","Kennedy"],1],
+["Where did the ancient Olympic Games begin?","Où les Jeux olympiques antiques ont-ils commencé ?",["Rome","Greece","Egypt","China"],["Rome","Grèce","Égypte","Chine"],1],
+["In which year did World War II end?","En quelle année la Seconde Guerre mondiale s'est-elle terminée ?",["1943","1944","1945","1946"],["1943","1944","1945","1946"],2],
+["Which ancient civilization built the pyramids of Giza?","Quelle civilisation antique a construit les pyramides de Gizeh ?",["Romans","Egyptians","Greeks","Persians"],["Romains","Égyptiens","Grecs","Perses"],1],
+["Who invented the printing press in Europe?","Qui a inventé l'imprimerie en Europe ?",["Newton","Gutenberg","Einstein","Galileo"],["Newton","Gutenberg","Einstein","Galilée"],1]
+],
+technology:[
+["What does CPU stand for?","Que signifie CPU ?",["Central Processing Unit","Computer Power Utility","Central Program User","Control Processing Unit"],["Unité centrale de traitement","Utilitaire d'alimentation informatique","Utilisateur de programme central","Unité de contrôle"],0],
+["Which company created Android?","Quelle entreprise a créé Android ?",["Apple","Google","Microsoft","Samsung"],["Apple","Google","Microsoft","Samsung"],1],
+["What does WWW stand for?","Que signifie WWW ?",["World Wide Web","World Wide Window","Web World Wide","Wide Web World"],["World Wide Web","World Wide Window","Web World Wide","Wide Web World"],0],
+["Which device is used to type?","Quel appareil sert à taper du texte ?",["Monitor","Keyboard","Speaker","Mouse"],["Écran","Clavier","Haut-parleur","Souris"],1],
+["What does AI stand for?","Que signifie AI ?",["Automatic Internet","Artificial Intelligence","Advanced Input","Active Interface"],["Internet automatique","Intelligence artificielle","Entrée avancée","Interface active"],1]
+]
+};
+
+const names={
+general:["General Knowledge","Culture générale"],
+geography:["Geography","Géographie"],
+science:["Science","Sciences"],
+football:["Football","Football"],
+history:["History","Histoire"],
+technology:["Technology","Technologie"]
+};
+
+function updateStats(){
+document.getElementById('total').textContent=total;
+document.getElementById('played').textContent=played;
+document.getElementById('level').textContent=total>=100?"Expert":total>=40?"Intermediate":"Beginner";
+}
+function startQuiz(category){
+questions=data[category];
+index=0;score=0;
+document.getElementById('home').classList.add('hidden');
+document.getElementById('result').classList.add('hidden');
+document.getElementById('game').classList.remove('hidden');
+document.getElementById('categoryName').textContent=names[category][french?1:0];
+showQuestion();
+}
+function showQuestion(){
+answered=false;
+let q=questions[index];
+document.getElementById('counter').textContent=(index+1)+"/"+questions.length;
+document.getElementById('bar').style.width=(index/questions.length*100)+"%";
+document.getElementById('question').textContent=french?q[1]:q[0];
+document.getElementById('feedback').textContent="";
+document.getElementById('next').disabled=true;
+document.getElementById('next').style.opacity=".5";
+let options=document.getElementById('options');
+options.innerHTML="";
+(q[french?3:2]).forEach((answer,i)=>{
+let b=document.createElement('button');
+b.className="option";
+b.textContent=String.fromCharCode(65+i)+". "+answer;
+b.onclick=()=>chooseAnswer(i,b);
+options.appendChild(b);
+});
+}
+function chooseAnswer(choice,button){
+if(answered)return;
+answered=true;
+let correct=questions[index][4];
+let all=document.querySelectorAll('.option');
+all.forEach((b,i)=>{
+b.disabled=true;
+if(i===correct)b.classList.add('correct');
+});
+if(choice===correct){
+score++;
+document.getElementById('feedback').textContent=french?"Bonne réponse ! +10 points":"Correct answer! +10 points";
+}else{
+button.classList.add('wrong');
+document.getElementById('feedback').textContent=french?"Pas tout à fait. La bonne réponse est affichée en vert.":"Not quite. The correct answer is shown in green.";
+}
+document.getElementById('next').disabled=false;
+document.getElementById('next').style.opacity="1";
+}
+function nextQuestion(){
+if(!answered)return;
+index++;
+if(index<questions.length){showQuestion();return;}
+total+=score*10;
+played++;
+localStorage.setItem('qw_total',total);
+localStorage.setItem('qw_played',played);
+updateStats();
+document.getElementById('game').classList.add('hidden');
+document.getElementById('result').classList.remove('hidden');
+document.getElementById('finalScore').textContent=score+" / "+questions.length;
+document.getElementById('resultText').textContent=french?"Tu as gagné "+(score*10)+" points !":"You earned "+(score*10)+" points!";
+document.getElementById('bar').style.width="100%";
+}
+function goHome(){
+document.getElementById('game').classList.add('hidden');
+document.getElementById('result').classList.add('hidden');
+document.getElementById('home').classList.remove('hidden');
+}
+function toggleLang(){
+french=!french;
+document.getElementById('tagline').textContent=french?"Défie ton cerveau. Découvre le monde !":"Challenge your brain. Discover the world!";
+document.getElementById('welcome').textContent=french?"Bienvenue sur Quiz World !":"Welcome to Quiz World!";
+document.getElementById('intro').textContent=french?"Teste tes connaissances et deviens un champion du quiz.":"Test your knowledge, explore different subjects and become a quiz champion.";
+document.getElementById('pointsLabel').textContent=french?"Points totaux":"Total points";
+document.getElementById('playedLabel').textContent=french?"Quiz joués":"Quizzes played";
+document.getElementById('choose').textContent=french?"Choisis une catégorie":"Choose your category";
+["c1","c2","c3","c4","c5","c6"].forEach((id,i)=>{
+let keys=["general","geography","science","football","history","technology"];
+document.getElementById(id).textContent=names[keys[i]][french?1:0];
+});
+document.getElementById('quit').textContent=french?"Retour à l'accueil":"Back to home";
+document.getElementById('finished').textContent=french?"Quiz terminé !":"Quiz completed!";
+document.getElementById('again').textContent=french?"Rejouer":"Play again";
+document.getElementById('next').textContent=french?"Question suivante →":"Next question →";
+}
+updateStats();
+</script>
+</body>
+  </html>
+  
